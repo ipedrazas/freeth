@@ -1,0 +1,243 @@
+# freeth corpus manifest.
+#
+# Each [[case]] records: label (racy | safe | context_dependent), path,
+# primary pattern, confirmation invariant, the thread/iteration budget used to
+# reproduce, whether freeth is expected to emit that pattern (expected_finding),
+# and the expected dynamic outcome per environment (tears | holds | unknown).
+#
+# Hand-verified once: every `racy` case tears under amplification; every `safe`
+# case holds and produces no findings.
+
+schema_version = "1.0"
+
+# --- RMW001 --------------------------------------------------------------
+
+[[case]]
+label = "racy"
+path = "racy/rmw_global_counter.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/rmw_thread_arg_box.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/rmw_dict_value.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "safe"
+path = "safe/rmw_local_accumulator.py"
+pattern = "RMW001"
+invariant = "none"
+threads = 8
+iterations = 2000
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+[[case]]
+label = "safe"
+path = "safe/rmw_queue.py"
+pattern = "RMW001"
+invariant = "none"
+threads = 8
+iterations = 2000
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+# --- CTA001 --------------------------------------------------------------
+
+[[case]]
+label = "racy"
+path = "racy/cta_not_in_set.py"
+pattern = "CTA001"
+invariant = "double_act"
+threads = 8
+iterations = 400
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/cta_membership_use.py"
+pattern = "CTA001"
+invariant = "precondition_violated"
+threads = 8
+iterations = 400
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "safe"
+path = "safe/cta_setdefault.py"
+pattern = "CTA001"
+invariant = "none"
+threads = 8
+iterations = 400
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+# --- LAZY001 -------------------------------------------------------------
+
+[[case]]
+label = "racy"
+path = "racy/lazy_global_singleton.py"
+pattern = "LAZY001"
+invariant = "double_init"
+threads = 16
+iterations = 1
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/lazy_self_singleton.py"
+pattern = "LAZY001"
+invariant = "double_init"
+threads = 16
+iterations = 1
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "safe"
+path = "safe/lazy_eager_module.py"
+pattern = "LAZY001"
+invariant = "none"
+threads = 16
+iterations = 1
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+# --- CACHE001 ------------------------------------------------------------
+
+[[case]]
+label = "racy"
+path = "racy/cache_list_append.py"
+pattern = "CACHE001"
+invariant = "lost_update_membership"
+threads = 8
+iterations = 300
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/cache_set_add.py"
+pattern = "CACHE001"
+invariant = "lost_update_membership"
+threads = 8
+iterations = 300
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "racy"
+path = "racy/cache_classattr_dict.py"
+pattern = "CACHE001"
+invariant = "lost_update_membership"
+threads = 8
+iterations = 300
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "safe"
+path = "safe/cache_local_dict.py"
+pattern = "CACHE001"
+invariant = "none"
+threads = 8
+iterations = 300
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+# --- LOCK001 -------------------------------------------------------------
+
+[[case]]
+label = "racy"
+path = "racy/lock_inconsistent.py"
+pattern = "LOCK001"
+invariant = "case_specific"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "safe"
+path = "safe/lock_consistent.py"
+pattern = "LOCK001"
+invariant = "none"
+threads = 8
+iterations = 300
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+# --- context_dependent ---------------------------------------------------
+
+[[case]]
+label = "context_dependent"
+path = "context_dependent/locked_counter.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"
+
+[[case]]
+label = "context_dependent"
+path = "context_dependent/instance_attr_shared.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 8
+iterations = 2000
+expected_finding = true
+expect_gil_low_switch = "tears"
+expect_freethreaded = "tears"
+
+[[case]]
+label = "context_dependent"
+path = "context_dependent/single_threaded_global.py"
+pattern = "RMW001"
+invariant = "lost_update_counter"
+threads = 1
+iterations = 2000
+expected_finding = false
+expect_gil_low_switch = "holds"
+expect_freethreaded = "holds"

@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "sample.py"
+                },
+                "region": {
+                  "endColumn": 21,
+                  "endLine": 12,
+                  "snippet": {
+                    "text": "counter += 1"
+                  },
+                  "startColumn": 9,
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Read-modify-write on a shared value relies on the GIL keeping load+op+store from interleaving. Under free-threading this sequence is not atomic, so concurrent updates can be lost."
+          },
+          "partialFingerprints": {
+            "freethId": "47efe138feb3"
+          },
+          "properties": {
+            "confirmation_recipe": {
+              "environments": [
+                "gil_low_switch",
+                "freethreaded"
+              ],
+              "invariant_kind": "lost_update_counter",
+              "notes": "N threads each perform M increments on a shared counter. Assert final value == N*M; a short value proves dropped writes.",
+              "suggested_iterations": 100000,
+              "suggested_thread_count": 8
+            },
+            "evidence": {
+              "lock_in_scope": false,
+              "reachable_from_thread": true,
+              "shared_scope": "module_global",
+              "written_elsewhere": true
+            },
+            "freethId": "47efe138feb3",
+            "remediation_hint": "Guard the read-modify-write with a threading.Lock, or use an atomic alternative (e.g. itertools.count(), a queue.Queue, or collections.Counter behind a lock).",
+            "risk": "high",
+            "status": "candidate"
+          },
+          "ruleId": "RMW001"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "sample.py"
+                },
+                "region": {
+                  "endColumn": 23,
+                  "endLine": 14,
+                  "snippet": {
+                    "text": "if \"k\" not in cache:\n    cache[\"k\"] = n"
+                  },
+                  "startColumn": 5,
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Check-then-act on a shared container relies on the GIL not interleaving the membership test and the dependent action. Under free-threading another thread can mutate the container between the check and the act (TOCTOU), so the branch precondition no longer holds."
+          },
+          "partialFingerprints": {
+            "freethId": "c4919032b6d6"
+          },
+          "properties": {
+            "confirmation_recipe": {
+              "environments": [
+                "gil_low_switch",
+                "freethreaded"
+              ],
+              "invariant_kind": "double_act",
+              "notes": "Many threads run `if k not in d: d[k] = compute()`. Count how many times the body executes for one key; >1 proves the check-then-act raced (the action happened twice).",
+              "suggested_iterations": 50000,
+              "suggested_thread_count": 8
+            },
+            "evidence": {
+              "lock_in_scope": false,
+              "reachable_from_thread": true,
+              "shared_scope": "module_global",
+              "written_elsewhere": false
+            },
+            "freethId": "c4919032b6d6",
+            "remediation_hint": "Hold a single lock across both the check and the act, or use an atomic primitive (dict.setdefault, dict.pop(k, default), or collections.defaultdict).",
+            "risk": "high",
+            "status": "candidate"
+          },
+          "ruleId": "CTA001"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://peps.python.org/pep-0703/",
+          "name": "freeth",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A shared mutable container (dict/set/list) used as a cache is mutated without a lock. The GIL currently serializes the individual C-level mutations; under free-threading concurrent mutations can interleave with a resize/rehash and lose updates or corrupt the container."
+              },
+              "helpUri": "https://peps.python.org/pep-0703/",
+              "id": "CACHE001",
+              "name": "CACHE001",
+              "properties": {
+                "category": "gil-atomicity-reliance"
+              },
+              "shortDescription": {
+                "text": "A shared mutable container (dict/set/list) used as a cache is mutated without a lock. The GIL currently serializes the i"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "Check-then-act on a shared container relies on the GIL not interleaving the membership test and the dependent action. Under free-threading another thread can mutate the container between the check and the act (TOCTOU), so the branch precondition no longer holds."
+              },
+              "helpUri": "https://peps.python.org/pep-0703/",
+              "id": "CTA001",
+              "name": "CTA001",
+              "properties": {
+                "category": "gil-atomicity-reliance"
+              },
+              "shortDescription": {
+                "text": "Check-then-act on a shared container relies on the GIL not interleaving the membership test and the dependent action. Un"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "Lazy initialization guarded only by an `is None` check relies on the GIL to keep two threads from both seeing the unset value. Under free-threading the check and the assignment can interleave, running the initializer twice."
+              },
+              "helpUri": "https://peps.python.org/pep-0703/",
+              "id": "LAZY001",
+              "name": "LAZY001",
+              "properties": {
+                "category": "gil-atomicity-reliance"
+              },
+              "shortDescription": {
+                "text": "Lazy initialization guarded only by an `is None` check relies on the GIL to keep two threads from both seeing the unset "
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "This attribute is guarded by a lock in some accesses but read/written bare in others. The GIL hides the inconsistency today; under free-threading the unguarded accesses race with the guarded ones, defeating the lock."
+              },
+              "helpUri": "https://peps.python.org/pep-0703/",
+              "id": "LOCK001",
+              "name": "LOCK001",
+              "properties": {
+                "category": "gil-atomicity-reliance"
+              },
+              "shortDescription": {
+                "text": "This attribute is guarded by a lock in some accesses but read/written bare in others. The GIL hides the inconsistency to"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "Read-modify-write on a shared value relies on the GIL keeping load+op+store from interleaving. Under free-threading this sequence is not atomic, so concurrent updates can be lost."
+              },
+              "helpUri": "https://peps.python.org/pep-0703/",
+              "id": "RMW001",
+              "name": "RMW001",
+              "properties": {
+                "category": "gil-atomicity-reliance"
+              },
+              "shortDescription": {
+                "text": "Read-modify-write on a shared value relies on the GIL keeping load+op+store from interleaving. Under free-threading this"
+              }
+            }
+          ],
+          "version": "0.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

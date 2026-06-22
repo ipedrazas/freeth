@@ -1,0 +1,61 @@
+version: "3"
+
+# Build, lint and test for freeth.
+# Requires `uv` (https://docs.astral.sh/uv/). All tasks run inside the uv-managed
+# virtualenv at ./.venv.
+
+vars:
+  # uv may be installed under ~/.local/bin which is not always on PATH; resolve
+  # its absolute path once.
+  UV:
+    sh: command -v uv || echo "$HOME/.local/bin/uv"
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  install:
+    desc: Create the venv and install the package with dev dependencies
+    cmds:
+      - "{{.UV}} venv"
+      - "{{.UV}} pip install -e '.[dev]'"
+
+  lint:
+    desc: Lint with ruff (check only)
+    cmds:
+      - "{{.UV}} run ruff check src tests"
+
+  fmt:
+    desc: Auto-fix lint issues and format
+    cmds:
+      - "{{.UV}} run ruff check --fix src tests"
+      - "{{.UV}} run ruff format src tests"
+
+  test:
+    desc: Run the full test suite
+    cmds:
+      - "{{.UV}} run pytest"
+
+  test-fast:
+    desc: Run tests excluding the slower dynamic-confirmation suite
+    cmds:
+      - "{{.UV}} run pytest --ignore=tests/test_corpus_dynamic.py"
+
+  build:
+    desc: Build the wheel and sdist
+    cmds:
+      - "{{.UV}} build"
+
+  audit:
+    desc: 'Run freeth against the corpus (default report format). Usage: task audit -- corpus/racy'
+    cmds:
+      - "{{.UV}} run freeth audit {{.CLI_ARGS | default \"corpus/racy\"}}"
+
+  check:
+    desc: Lint then test (CI gate)
+    cmds:
+      - task: lint
+      - task: test
